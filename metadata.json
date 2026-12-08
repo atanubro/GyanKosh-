@@ -1,0 +1,6 @@
+{
+  "name": "GyanKosh",
+  "description": "GyanKosh — Ultimate Quiz & Knowledge Hub with KBC-inspired dark navy, purple & gold arena UI, AI-powered 60+ MCQ generation, 13 Indian languages, normalized Room SQLite bank, host mode, lifelines, live scoreboards, and PDF/CSV/Excel exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

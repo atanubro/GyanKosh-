@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-quizaren-c7003c03-f62e-4c7b-a7da-5c780dc12720</string>
+    <string name="recaptcha_site_key" translatable="false">6LdUSUIuAAAAADmAxF1erBeBKbHM9rShmhOLGX6m</string>
+</resources>

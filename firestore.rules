@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.role in ['PARTICIPANT', 'QUIZMASTER'] &&
+             data.uiLanguage is string && data.uiLanguage.size() >= 2 && data.uiLanguage.size() <= 12 &&
+             data.questionLanguage is string && data.questionLanguage.size() >= 2 && data.questionLanguage.size() <= 12 &&
+             data.totalQuizzes is int && data.totalQuizzes >= 0 && data.totalQuizzes <= 1000000 &&
+             data.bestScore is int && data.bestScore >= -1000000 && data.bestScore <= 100000000 &&
+             data.totalPoints is int && data.totalPoints >= -10000000 && data.totalPoints <= 1000000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCloudQuestion(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 140 &&
+             data.subtopic is string && data.subtopic.size() <= 140 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 140 &&
+             data.language is string && data.language.size() >= 2 && data.language.size() <= 12 &&
+             data.difficulty in ['EASY', 'MEDIUM', 'HARD', 'EXPERT'] &&
+             data.questionText is string && data.questionText.size() >= 5 && data.questionText.size() <= 1000 &&
+             data.optionA is string && data.optionA.size() >= 1 && data.optionA.size() <= 300 &&
+             data.optionB is string && data.optionB.size() >= 1 && data.optionB.size() <= 300 &&
+             data.optionC is string && data.optionC.size() >= 1 && data.optionC.size() <= 300 &&
+             data.optionD is string && data.optionD.size() >= 1 && data.optionD.size() <= 300 &&
+             data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+             data.explanation is string && data.explanation.size() <= 1200 &&
+             data.sourceReference is string && data.sourceReference.size() <= 300 &&
+             data.verificationStatus in ['VERIFIED', 'PENDING_REVIEW', 'REPORTED'] &&
+             data.origin in ['AI_GENERATED', 'CUSTOM', 'IMPORTED', 'BUILTIN'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCompetitionHistory(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.competitionName is string && data.competitionName.size() >= 1 && data.competitionName.size() <= 140 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 140 &&
+             data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40 &&
+             data.difficulty is string && data.difficulty.size() >= 1 && data.difficulty.size() <= 40 &&
+             data.language is string && data.language.size() >= 2 && data.language.size() <= 12 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 500 &&
+             data.attemptedCount is int && data.attemptedCount >= 0 && data.attemptedCount <= data.totalQuestions &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions &&
+             data.incorrectCount is int && data.incorrectCount >= 0 && data.incorrectCount <= data.totalQuestions &&
+             data.skippedCount is int && data.skippedCount >= 0 && data.skippedCount <= data.totalQuestions &&
+             data.score is int && data.score >= -100000 && data.score <= 100000000 &&
+             data.accuracyPercent is number && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             data.timeTakenSeconds is int && data.timeTakenSeconds >= 0 && data.timeTakenSeconds <= 86400 &&
+             data.rankLabel is string && data.rankLabel.size() >= 1 && data.rankLabel.size() <= 60 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidManagedCompetition(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 140 &&
+             data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40 &&
+             data.difficulty is string && data.difficulty.size() >= 1 && data.difficulty.size() <= 40 &&
+             data.language is string && data.language.size() >= 2 && data.language.size() <= 12 &&
+             data.questionCount is int && data.questionCount >= 5 && data.questionCount <= 500 &&
+             data.timePerQuestionSec is int && data.timePerQuestionSec >= 5 && data.timePerQuestionSec <= 300 &&
+             data.marksCorrect is int && data.marksCorrect >= 1 && data.marksCorrect <= 10000 &&
+             data.marksIncorrect is int && data.marksIncorrect >= 0 && data.marksIncorrect <= 10000 &&
+             data.negativeMarkingEnabled is bool &&
+             data.lifelinesEnabled is bool &&
+             data.status in ['DRAFT', 'LIVE', 'COMPLETED'] &&
+             data.participantNames is list && data.participantNames.size() <= 20 &&
+             (data.participantNames.size() == 0 || data.participantNames[0] is string) &&
+             data.participantScores is list && data.participantScores.size() <= 20 &&
+             (data.participantScores.size() == 0 || data.participantScores[0] is int) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 140 &&
+             data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40 &&
+             data.score is int && data.score >= -100000 && data.score <= 100000000 &&
+             data.accuracyPercent is number && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 500 &&
+             data.publicVisible is bool && data.publicVisible == true &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- 1. USER PROFILES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'uiLanguage', 'questionLanguage', 'totalQuizzes', 'bestScore', 'totalPoints', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'role', 'uiLanguage', 'questionLanguage', 'totalQuizzes', 'bestScore', 'totalPoints', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'uiLanguage', 'questionLanguage', 'totalQuizzes', 'bestScore', 'totalPoints', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- 2. USER QUESTION BANK ---
+      match /questions/{questionId} {
+        allow get: if isOwner(userId) && isValidId(questionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         incoming().keys().hasAll(['userId', 'topic', 'subtopic', 'category', 'language', 'difficulty', 'questionText', 'optionA', 'optionB', 'optionC', 'optionD', 'correctIndex', 'explanation', 'sourceReference', 'verificationStatus', 'origin', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topic', 'subtopic', 'category', 'language', 'difficulty', 'questionText', 'optionA', 'optionB', 'optionC', 'optionD', 'correctIndex', 'explanation', 'sourceReference', 'verificationStatus', 'origin', 'createdAt', 'updatedAt']) &&
+                         isValidCloudQuestion(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         isValidCloudQuestion(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'subtopic', 'category', 'language', 'difficulty', 'questionText', 'optionA', 'optionB', 'optionC', 'optionD', 'correctIndex', 'explanation', 'sourceReference', 'verificationStatus', 'origin', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+
+      // --- 3. USER COMPETITION HISTORY ---
+      match /history/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll(['userId', 'competitionName', 'topic', 'mode', 'difficulty', 'language', 'totalQuestions', 'attemptedCount', 'correctCount', 'incorrectCount', 'skippedCount', 'score', 'accuracyPercent', 'timeTakenSeconds', 'rankLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'competitionName', 'topic', 'mode', 'difficulty', 'language', 'totalQuestions', 'attemptedCount', 'correctCount', 'incorrectCount', 'skippedCount', 'score', 'accuracyPercent', 'timeTakenSeconds', 'rankLabel', 'createdAt', 'updatedAt']) &&
+                         isValidCompetitionHistory(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         isValidCompetitionHistory(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['competitionName', 'rankLabel', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      // --- 4. QUIZMASTER MANAGED COMPETITIONS ---
+      match /competitions/{competitionId} {
+        allow get: if isOwner(userId) && isValidId(competitionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(competitionId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'topic', 'mode', 'difficulty', 'language', 'questionCount', 'timePerQuestionSec', 'marksCorrect', 'marksIncorrect', 'negativeMarkingEnabled', 'lifelinesEnabled', 'status', 'participantNames', 'participantScores', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'topic', 'mode', 'difficulty', 'language', 'questionCount', 'timePerQuestionSec', 'marksCorrect', 'marksIncorrect', 'negativeMarkingEnabled', 'lifelinesEnabled', 'status', 'participantNames', 'participantScores', 'createdAt', 'updatedAt']) &&
+                         isValidManagedCompetition(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(competitionId) &&
+                         isValidManagedCompetition(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'COMPLETED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'topic', 'mode', 'difficulty', 'language', 'questionCount', 'timePerQuestionSec', 'marksCorrect', 'marksIncorrect', 'negativeMarkingEnabled', 'lifelinesEnabled', 'status', 'participantNames', 'participantScores', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(competitionId);
+      }
+    }
+
+    // --- 5. PUBLIC LEADERBOARD (PII-FREE, FILTER-ENFORCED) ---
+    match /leaderboard/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && (existing().userId == request.auth.uid || existing().publicVisible == true);
+      allow list: if isSignedIn() && existing().publicVisible == true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'topic', 'mode', 'score', 'accuracyPercent', 'totalQuestions', 'publicVisible', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'topic', 'mode', 'score', 'accuracyPercent', 'totalQuestions', 'publicVisible', 'createdAt', 'updatedAt']) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       existing().userId == request.auth.uid &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'score', 'accuracyPercent', 'totalQuestions', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated QuizArena Pro user profile and aggregate career stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Public display name shown on certificates and leaderboard." },
+        "role": { "type": "string", "enum": ["PARTICIPANT", "QUIZMASTER"], "description": "Active role preference." },
+        "uiLanguage": { "type": "string", "description": "ISO code for application UI language." },
+        "questionLanguage": { "type": "string", "description": "ISO code for quiz question language." },
+        "totalQuizzes": { "type": "integer", "description": "Total completed competitions." },
+        "bestScore": { "type": "integer", "description": "Highest competition score achieved." },
+        "totalPoints": { "type": "integer", "description": "Cumulative score across all competitions." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "role", "uiLanguage", "questionLanguage", "totalQuizzes", "bestScore", "totalPoints", "createdAt", "updatedAt"]
+    },
+    "CloudQuestion": {
+      "title": "CloudQuestion",
+      "description": "User-authored, imported, or AI-generated MCQ synced to the user's cloud question bank.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "topic": { "type": "string", "description": "Topic name." },
+        "subtopic": { "type": "string", "description": "Subtopic or tag." },
+        "category": { "type": "string", "description": "Parent category title." },
+        "language": { "type": "string", "description": "Question language code." },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD", "EXPERT"], "description": "Question difficulty level." },
+        "questionText": { "type": "string", "description": "Full MCQ stem." },
+        "optionA": { "type": "string", "description": "Option A text." },
+        "optionB": { "type": "string", "description": "Option B text." },
+        "optionC": { "type": "string", "description": "Option C text." },
+        "optionD": { "type": "string", "description": "Option D text." },
+        "correctIndex": { "type": "integer", "description": "Zero-based index (0..3) of the single correct option." },
+        "explanation": { "type": "string", "description": "Brief factual explanation of the correct answer." },
+        "sourceReference": { "type": "string", "description": "Reliable source reference." },
+        "verificationStatus": { "type": "string", "enum": ["VERIFIED", "PENDING_REVIEW", "REPORTED"], "description": "Review status." },
+        "origin": { "type": "string", "enum": ["AI_GENERATED", "CUSTOM", "IMPORTED", "BUILTIN"], "description": "Question provenance." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "topic", "subtopic", "category", "language", "difficulty", "questionText", "optionA", "optionB", "optionC", "optionD", "correctIndex", "explanation", "sourceReference", "verificationStatus", "origin", "createdAt", "updatedAt"]
+    },
+    "CompetitionHistoryRecord": {
+      "title": "CompetitionHistoryRecord",
+      "description": "Completed quiz competition summary and performance metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "competitionName": { "type": "string", "description": "Name of the competition or quiz." },
+        "topic": { "type": "string", "description": "Topic played." },
+        "mode": { "type": "string", "description": "Quiz mode identifier." },
+        "difficulty": { "type": "string", "description": "Difficulty preset used." },
+        "language": { "type": "string", "description": "Question language code." },
+        "totalQuestions": { "type": "integer", "description": "Total questions in the competition." },
+        "attemptedCount": { "type": "integer", "description": "Questions answered." },
+        "correctCount": { "type": "integer", "description": "Correctly answered questions." },
+        "incorrectCount": { "type": "integer", "description": "Incorrectly answered questions." },
+        "skippedCount": { "type": "integer", "description": "Skipped or timed-out questions." },
+        "score": { "type": "integer", "description": "Final score achieved." },
+        "accuracyPercent": { "type": "number", "description": "Accuracy percentage (0.0 to 100.0)." },
+        "timeTakenSeconds": { "type": "integer", "description": "Total elapsed seconds." },
+        "rankLabel": { "type": "string", "description": "Computed rank or medal tier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "competitionName", "topic", "mode", "difficulty", "language", "totalQuestions", "attemptedCount", "correctCount", "incorrectCount", "skippedCount", "score", "accuracyPercent", "timeTakenSeconds", "rankLabel", "createdAt", "updatedAt"]
+    },
+    "ManagedCompetition": {
+      "title": "ManagedCompetition",
+      "description": "Quizmaster-configured competition session, rounds, participants, teams, and live scores.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Quizmaster Firebase Auth UID." },
+        "name": { "type": "string", "description": "Competition title." },
+        "topic": { "type": "string", "description": "Competition topic." },
+        "mode": { "type": "string", "description": "Mode (HOST, TEAM, MULTIPLAYER, CUSTOM, COMPETITION)." },
+        "difficulty": { "type": "string", "description": "Difficulty preset." },
+        "language": { "type": "string", "description": "Question language code." },
+        "questionCount": { "type": "integer", "description": "Configured question count." },
+        "timePerQuestionSec": { "type": "integer", "description": "Seconds per question." },
+        "marksCorrect": { "type": "integer", "description": "Points awarded per correct answer." },
+        "marksIncorrect": { "type": "integer", "description": "Points deducted per wrong answer when negative marking enabled." },
+        "negativeMarkingEnabled": { "type": "boolean", "description": "Whether negative marking is enabled." },
+        "lifelinesEnabled": { "type": "boolean", "description": "Whether lifelines are enabled." },
+        "status": { "type": "string", "enum": ["DRAFT", "LIVE", "COMPLETED"], "description": "Lifecycle state." },
+        "participantNames": { "type": "array", "description": "Registered participant or team names (max 20)." },
+        "participantScores": { "type": "array", "description": "Parallel integer scores for each participant/team (max 20)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "topic", "mode", "difficulty", "language", "questionCount", "timePerQuestionSec", "marksCorrect", "marksIncorrect", "negativeMarkingEnabled", "lifelinesEnabled", "status", "participantNames", "participantScores", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public competition leaderboard score entry (PII-free).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Competitor display name." },
+        "topic": { "type": "string", "description": "Topic name." },
+        "mode": { "type": "string", "description": "Quiz mode." },
+        "score": { "type": "integer", "description": "Achieved competition score." },
+        "accuracyPercent": { "type": "number", "description": "Accuracy percentage." },
+        "totalQuestions": { "type": "integer", "description": "Question count completed." },
+        "publicVisible": { "type": "boolean", "description": "Explicit opt-in visibility flag for filtered public leaderboard queries." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "topic", "mode", "score", "accuracyPercent", "totalQuestions", "publicVisible", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-scoped user profile and career totals."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/CloudQuestion" },
+      "description": "Owner-scoped synced question bank."
+    },
+    "/users/{userId}/history/{attemptId}": {
+      "schema": { "$ref": "#/entities/CompetitionHistoryRecord" },
+      "description": "Owner-scoped completed competition history."
+    },
+    "/users/{userId}/competitions/{competitionId}": {
+      "schema": { "$ref": "#/entities/ManagedCompetition" },
+      "description": "Owner-scoped Quizmaster competitions and team rosters."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Publicly queryable leaderboard entries (requires publicVisible == true filter)."
+    }
+  }
+}
